@@ -47,16 +47,17 @@ function Set-UserPath([string[]]$Parts) {
   [Environment]::SetEnvironmentVariable("Path", ($Parts -join ";"), "User")
 }
 
+# Uses the ScheduledTasks cmdlets rather than schtasks.exe: in Windows PowerShell 5.1, any
+# error text from a native command becomes a terminating error under ErrorActionPreference Stop.
 function Test-TaskExists {
-  $null = schtasks /Query /TN $TaskName 2>$null
-  return ($LASTEXITCODE -eq 0)
+  return [bool](Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)
 }
 
 if ($env:OS -ne "Windows_NT") { throw "$Name only runs on Windows." }
 
 if ($Uninstall) {
   if (Test-TaskExists) {
-    $null = schtasks /Delete /TN $TaskName /F
+    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
     Write-Step "Removed the scheduled task '$TaskName'."
   }
   if (Test-Path $InstallDir) {
@@ -120,8 +121,14 @@ if (-not $NoSchedule) {
   if (Test-TaskExists) {
     Write-Step "Your evening save ('$TaskName') is already set up."
   } elseif (Confirm-Step "Save your Wispr Flow history automatically every evening at 23:30?") {
-    $null = schtasks /Create /SC DAILY /ST 23:30 /TN $TaskName /TR "`"$Exe`" --quiet" /F
-    Write-Step "Scheduled. Remove it any time with: schtasks /Delete /TN `"$TaskName`" /F"
+    $action = New-ScheduledTaskAction -Execute $Exe -Argument "--quiet"
+    $trigger = New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours(23).AddMinutes(30))
+    # StartWhenAvailable: if the PC was off or asleep at 23:30, save at the next chance instead.
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
+      -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
+      -Description "Saves your Wispr Flow dictation history (wispr-flow-export)." | Out-Null
+    Write-Step "Scheduled. Run the installer with -Uninstall to remove it, or delete '$TaskName' in Task Scheduler."
   }
 }
 
