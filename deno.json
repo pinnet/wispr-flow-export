@@ -1,12 +1,13 @@
 {
   "name": "@pinnet/wispr-flow-export",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "exports": "./src/main.ts",
   "tasks": {
-    "export": "deno run --allow-read --allow-write --allow-env=APPDATA src/main.ts",
+    "export": "deno run --allow-read --allow-write --allow-env=APPDATA,USERPROFILE src/main.ts",
+    "ui": "deno run --allow-read --allow-write --allow-env=APPDATA,USERPROFILE --allow-net=127.0.0.1 --allow-run=explorer.exe src/main.ts ui",
     "test": "deno test --allow-read --allow-write",
     "ci": "deno fmt --check && deno lint && deno check src/ && deno test --allow-read --allow-write",
-    "compile": "deno compile --allow-read --allow-write --allow-env=APPDATA --output dist/wispr-flow-export.exe src/main.ts"
+    "compile": "deno compile --allow-read --allow-write --allow-env=APPDATA,USERPROFILE --allow-net=127.0.0.1 --allow-run=explorer.exe --output dist/wispr-flow-export.exe src/main.ts"
   },
   "fmt": {
     "lineWidth": 100

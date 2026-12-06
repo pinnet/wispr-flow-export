@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag such as v1.1.0 (matching "version" in deno.json) to publish a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check the tag matches deno.json
+        shell: pwsh
+        run: |
+          $version = (Get-Content deno.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME doesn't match deno.json version $version"
+          }
+
+      - name: Format, lint, type-check and test
+        run: deno task ci
+
+      - name: Build the .exe
+        run: deno task compile
+
+      - name: Smoke test and checksum
+        shell: pwsh
+        run: |
+          $reported = ./dist/wispr-flow-export.exe --version
+          if ("v$reported" -ne $env:GITHUB_REF_NAME) { throw "The .exe reports $reported" }
+          $hash = (Get-FileHash dist/wispr-flow-export.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  wispr-flow-export.exe" | Out-File -Encoding ascii -NoNewline dist/wispr-flow-export.exe.sha256
+          Get-Content dist/wispr-flow-export.exe.sha256
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME `
+            dist/wispr-flow-export.exe dist/wispr-flow-export.exe.sha256 `
+            --title "wispr-flow-export $env:GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,6 @@
+# Keep LF line endings everywhere, including Windows checkouts, so `deno fmt --check`
+# gives the same answer on every machine and in CI.
+* text=auto eol=lf
+
+*.png binary
+*.exe binary

@@ -1,113 +1,126 @@
 # wispr-flow-export
 
 Keep a permanent copy of everything you've dictated with [Wispr Flow](https://wisprflow.ai) on
-Windows, as plain Markdown files, one per day.
+Windows, as plain Markdown files, one per day, and search it in your browser.
+
+**Project page: <https://pinnet.github.io/wispr-flow-export/>**
 
 Wispr Flow keeps your dictation history only on the device you dictated on, and loses it if you
 delete entries, turn history off or sign out. This tool copies it somewhere safe and keeps adding to
-that copy every time you run it.
+that copy every time it runs.
 
 > Unofficial. Not affiliated with or endorsed by Wispr. It reads Wispr Flow's local database, whose
 > layout isn't documented and may change in a future Wispr Flow update.
 
-## What you get
+## Install
+
+In PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1 | iex
+```
+
+The [installer](install.ps1) downloads the latest release, checks it against its published SHA-256
+checksum, installs it for you only (no admin rights) in `%LOCALAPPDATA%\Programs\wispr-flow-export`,
+adds it to your PATH, and asks whether to save your history every evening at 23:30. Run it again to
+update.
+
+Uninstall (your saved history and settings are kept):
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1))) -Uninstall
+```
+
+Installer options: `-NoSchedule`, `-Version v1.1.0`, `-Yes` (no questions).
+
+### Requirements
+
+- Windows 10 or 11, with Wispr Flow installed and history turned on (if Wispr Flow's History says
+  "History disabled", nothing is being stored to export).
+
+## Use it
+
+### Settings and history page
+
+```powershell
+wispr-flow-export ui
+```
+
+Opens a page in your browser where you can choose the history folder, check Wispr Flow's database is
+found, pick which text to keep, save now, open the folder, and browse or search everything you've
+dictated. It runs only on `127.0.0.1`, behind a one-time link, and stops when you close its window.
+
+### Save from the command line
+
+```powershell
+wispr-flow-export
+```
 
 ```
-wispr-history\
+Wispr History\
   wispr-archive.jsonl     every dictation, all text versions, one JSON object per line
   2026\
     2026-12-04.md
     2026-12-05.md
 ```
 
-Each day file looks like this:
-
-```markdown
-# Wispr Flow dictation — 2026-12-04
-
-## 12:03:44 · brave
-
-What you said, as Wispr Flow formatted it.
-```
-
 - **Nothing is ever removed.** Dictations you later delete in Wispr Flow stay in your archive.
 - **Safe to run often.** Files are only rewritten when something changed.
-- **Read-only and offline.** It opens Wispr Flow's database read-only, never loads the audio or
-  screenshots, and has no network permission, so your dictation can't leave your machine.
 - Days follow your PC's local time zone.
 
-## Requirements
+| Option          | Meaning                                                 |
+| --------------- | ------------------------------------------------------- |
+| `ui`            | Open the settings and history page (`--no-open` to not) |
+| `--out <dir>`   | Save to this folder                                     |
+| `--db <file>`   | Wispr Flow's database                                   |
+| `--text <kind>` | Which text the Markdown shows (see below)               |
+| `--dry-run`     | Show what would change without writing anything         |
+| `--quiet`       | Only print errors (used by the scheduled task)          |
 
-- Windows, with Wispr Flow installed and history turned on (if Wispr Flow's History says "History
-  disabled", nothing is being stored to export).
-- [Deno](https://deno.com) 2.2 or later, unless you use a pre-built `.exe`.
+Options override your saved settings for that run only. Settings live in
+`%APPDATA%\wispr-flow-export\config.json`; the default history folder is `Documents\Wispr History`.
 
-## Use it
+Text kinds: `best` (formatted, or raw if there isn't any), `formatted`, `raw` (exactly what speech
+recognition heard), `edited` (your corrections, where Wispr Flow captured them) and `pasted` (what
+Wispr Flow typed). The archive keeps every version, so you can switch at any time.
 
-```powershell
-git clone https://github.com/pinnet/wispr-flow-export
-cd wispr-flow-export
-deno task export --out "$env:OneDrive\Wispr History"
-```
+## Privacy and security
 
-Or build a standalone `.exe` (no Deno needed to run it):
-
-```powershell
-deno task compile
-.\dist\wispr-flow-export.exe --out "$env:OneDrive\Wispr History"
-```
-
-### Options
-
-| Option          | Meaning                                                           |
-| --------------- | ----------------------------------------------------------------- |
-| `--out <dir>`   | Where to save the history. Default `.\wispr-history`              |
-| `--db <file>`   | Wispr Flow's database. Default `%APPDATA%\Wispr Flow\flow.sqlite` |
-| `--text <kind>` | Which text the Markdown shows (see below). Default `best`         |
-| `--dry-run`     | Show what would change without writing anything                   |
-| `--quiet`       | Only print errors (handy for scheduled runs)                      |
-
-Text kinds:
-
-- `best`: Wispr Flow's formatted text, or the raw transcript if there isn't one
-- `formatted`: the formatted text
-- `raw`: exactly what speech recognition heard, before formatting
-- `edited`: your text after you corrected it in the app you dictated into, where Wispr Flow captured
-  that
-- `pasted`: what Wispr Flow actually pasted
-
-The archive keeps every version, so you can re-render with a different `--text` at any time.
-
-## Run it automatically
-
-To save your history every evening at 23:30, build the `.exe`, then in PowerShell:
-
-```powershell
-$exe = (Resolve-Path .\dist\wispr-flow-export.exe).Path
-$out = "$env:OneDrive\Wispr History"
-schtasks /Create /SC DAILY /ST 23:30 /TN "Wispr Flow export" `
-  /TR "`"$exe`" --quiet --out `"$out`""
-```
-
-Remove it again with `schtasks /Delete /TN "Wispr Flow export"`.
-
-Saving to OneDrive (or any synced or backed-up folder) means your history survives a dead PC too.
-
-## Privacy
-
-The exported files contain everything you've dictated. Keep them somewhere private. The `.gitignore`
-in this repo stops an export inside the project folder from being committed by accident.
+- Your dictation never leaves your PC. The compiled app may only listen on `127.0.0.1`
+  (`--allow-net=127.0.0.1`); it has no access to the internet.
+- Wispr Flow's database is opened read-only; audio and screenshots are never read.
+- The settings page requires a random one-time token, checks the `Host` header, uses a strict
+  Content Security Policy, and only accepts changes with a custom request header, so other websites
+  can't read or change anything.
+- Your exported history contains everything you've dictated. Keep it somewhere private. The
+  `.gitignore` stops an export inside this folder from being committed.
 
 ## Development
+
+Needs [Deno](https://deno.com) 2.2 or later.
 
 ```powershell
 deno task ci        # format check, lint, type-check, tests
 deno fmt            # fix formatting
+deno task ui        # run the settings page from source
+deno task export    # save history from source
 deno task compile   # build dist\wispr-flow-export.exe
 ```
 
-CI runs the same checks on Windows for every push and pull request, builds the `.exe` and uploads it
-as a build artifact.
+CI runs the checks on Windows for every push and pull request and builds the `.exe`.
+
+### Releasing
+
+1. Bump `version` in `deno.json`.
+2. Commit, then tag and push: `git tag v1.1.0; git push origin main --tags`.
+3. The release workflow checks the tag matches, runs CI, builds and smoke-tests the `.exe`, and
+   publishes it with its `.sha256` checksum. The installer always fetches the latest release.
+
+### Project page
+
+The page in [`docs/`](docs/index.html) is served by GitHub Pages (Settings → Pages → Deploy from a
+branch → `main`, `/docs`). It's written to WCAG 2.2 AA: semantic landmarks, a skip link, visible
+focus, keyboard access, light and dark themes with high contrast, and no reliance on JavaScript.
 
 ## Licence
 

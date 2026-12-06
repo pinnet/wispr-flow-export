@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>wispr-flow-export: keep your Wispr Flow dictation history on Windows</title>
+    <meta name="description"
+      content="A free, open-source Windows tool that saves everything you've dictated with Wispr Flow as plain Markdown files, one per day, and lets you search it in your browser.">
+    <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f6f8;
+      --text: #1b1f24;
+      --muted: #4a5360;
+      --border: #6b7380;
+      --accent: #0a58b0;
+      --accent-text: #ffffff;
+      --code-bg: #1b1f24;
+      --code-text: #f4f6f8;
+      --ok: #1e6b34;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111418;
+        --surface: #1c2128;
+        --text: #eef1f4;
+        --muted: #b8c0ca;
+        --border: #8a94a1;
+        --accent: #8cc2ff;
+        --accent-text: #0b1520;
+        --code-bg: #000000;
+        --code-text: #eef1f4;
+        --ok: #8fe0a4;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      font-size: 106.25%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        scroll-behavior: smooth;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .skip-link {
+      position: absolute;
+      left: 1rem;
+      top: -10rem;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 0.75rem 1rem;
+      z-index: 10;
+    }
+    .skip-link:focus {
+      top: 1rem;
+    }
+    header.site {
+      border-bottom: 1px solid var(--border);
+    }
+    header.site .wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 2rem;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 0.75rem;
+    }
+    .brand {
+      font-weight: 700;
+      margin: 0;
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1.25rem;
+      margin: 0;
+      padding: 0;
+    }
+    nav a {
+      display: inline-block;
+      padding: 0.5rem 0;
+    }
+    h1 {
+      font-size: 2.25rem;
+      line-height: 1.2;
+      margin: 2.5rem 0 0.75rem;
+    }
+    h2 {
+      font-size: 1.5rem;
+      margin: 2.75rem 0 0.75rem;
+    }
+    h3 {
+      font-size: 1.15rem;
+      margin: 1.75rem 0 0.5rem;
+    }
+    .lead {
+      font-size: 1.2rem;
+      color: var(--muted);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 1.25rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 0.375rem;
+      padding: 1rem;
+      overflow-x: auto;
+      margin: 0.5rem 0;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    code {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+    }
+    pre.cmd {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    kbd {
+      font-family: inherit;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 0.25rem;
+      padding: 0 0.35em;
+      background: var(--surface);
+    }
+    caption {
+      text-align: left;
+      color: var(--muted);
+      padding-bottom: 0.5rem;
+    }
+    :not(pre) > code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.25rem;
+      padding: 0.05em 0.3em;
+      font-size: 0.95em;
+      overflow-wrap: anywhere;
+    }
+    .copy-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    button {
+      font: inherit;
+      font-weight: 600;
+      min-height: 2.75rem;
+      padding: 0.5rem 1.1rem;
+      cursor: pointer;
+      border-radius: 0.375rem;
+      border: 2px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .copy-status {
+      font-weight: 600;
+      color: var(--ok);
+    }
+    ul.ticks {
+      padding-left: 1.25rem;
+    }
+    ul.ticks li {
+      margin: 0.35rem 0;
+    }
+    figure {
+      margin: 1.5rem 0;
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    figcaption {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.5rem;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0.75rem 0;
+    }
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 600;
+    }
+    .note {
+      border-left: 4px solid var(--accent);
+      padding-left: 1rem;
+      color: var(--muted);
+    }
+    footer.site {
+      border-top: 1px solid var(--border);
+      margin-top: 3rem;
+      padding-block: 1.25rem 3rem;
+      color: var(--muted);
+    }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site">
+      <div class="wrap">
+        <p class="brand">wispr-flow-export</p>
+        <nav aria-label="Main">
+          <ul>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#use">Use it</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="https://github.com/pinnet/wispr-flow-export">Source code</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="wrap">
+      <h1>Keep everything you've dictated with Wispr Flow</h1>
+      <p class="lead">A free Windows tool that saves your
+  <a href="https://wisprflow.ai">Wispr Flow</a> dictation history as plain Markdown files, one per
+  day, and lets you search and read it back in your browser.</p>
+
+      <p>Wispr Flow only keeps your history on the PC you dictated on, and you lose it if you delete
+  entries, turn history off or sign out. wispr-flow-export copies it somewhere safe and keeps adding to
+  that copy, so nothing you've said is lost.</p>
+
+      <h2 id="install">Install</h2>
+      <p>Open <strong>PowerShell</strong> (press the Windows key, type <kbd>PowerShell</kbd>, press
+  <kbd>Enter</kbd>), then paste this line and press <kbd>Enter</kbd>:</p>
+      <div class="card">
+        <pre class="cmd" id="install-command" tabindex="0"
+          aria-label="Install command"><code>irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1 | iex</code></pre>
+        <div class="copy-row">
+          <button type="button" id="copy-install" data-copy="install-command"
+            hidden>Copy the install command</button>
+          <span class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <p>The installer:</p>
+      <ul class="ticks">
+        <li>installs for you only, with no administrator rights needed</li>
+        <li>checks the download against its published SHA-256 checksum before installing it</li>
+        <li>asks whether to save your history automatically every evening</li>
+        <li>offers to open the settings page when it's done</li>
+      </ul>
+      <p>Run the same line again any time to update.
+  <a href="https://github.com/pinnet/wispr-flow-export/blob/main/install.ps1">Read the installer's code</a>
+  before you run it, if you like.</p>
+
+      <h3>You'll need</h3>
+      <ul class="ticks">
+        <li>Windows 10 or 11</li>
+        <li>Wispr Flow installed, with history turned on. If Wispr Flow's History says “History
+    disabled”, nothing is being kept to save.</li>
+      </ul>
+
+      <h2 id="use">Use it</h2>
+      <h3>Choose your folders and read your history</h3>
+      <p>Run <code>wispr-flow-export ui</code>. A page opens in your browser where you can:</p>
+      <ul class="ticks">
+        <li>choose the folder your history is saved to (by default <code>Documents\Wispr History</code>;
+    a OneDrive folder means it's backed up too)</li>
+        <li>check that Wispr Flow's database has been found</li>
+        <li>choose which version of your words to keep: tidied up, exactly as heard, or as you corrected them</li>
+        <li>save your history straight away and open the folder</li>
+        <li>browse your history day by day, and search everything you've ever dictated</li>
+      </ul>
+      <figure>
+        <img src="screenshot.png" width="1100" height="2183"
+          alt="The settings page. A Settings section with the history folder and Wispr Flow database paths, each marked as found, and a choice of which text to save. A Save now section with buttons to save your history and open its folder. A Your history section with a search box, a day picker with Older day and Newer day buttons, and that day's dictations listed by time and app.">
+        <figcaption>The settings and history page. It runs only on your own PC.</figcaption>
+      </figure>
+      <p>Close the window it runs in when you're finished.</p>
+
+      <h3>Save from the command line</h3>
+      <p>Run <code>wispr-flow-export</code> on its own to save your history now. The evening task does the
+  same thing. Your history folder ends up looking like this:</p>
+      <pre><code>Wispr History\
+  wispr-archive.jsonl     every dictation, kept even if you delete it in Wispr Flow
+  2026\
+    2026-12-04.md         one Markdown file per day
+    2026-12-05.md</code></pre>
+      <table>
+        <caption>Command-line options. Each one overrides your saved settings for that run only.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Option</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>ui</code></td>
+            <td>Open the settings and history page</td>
+          </tr>
+          <tr>
+            <td><code>--out &lt;folder&gt;</code></td>
+            <td>Save to a different folder</td>
+          </tr>
+          <tr>
+            <td><code>--text &lt;kind&gt;</code></td>
+            <td><code>best</code>, <code>formatted</code>, <code>raw</code>, <code>edited</code> or <code>pasted</code></td>
+          </tr>
+          <tr>
+            <td><code>--dry-run</code></td>
+            <td>Show what would change without saving anything</td>
+          </tr>
+          <tr>
+            <td><code>--quiet</code></td>
+            <td>Only show errors</td>
+          </tr>
+          <tr>
+            <td><code>--help</code></td>
+            <td>List every option</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Uninstall</h3>
+      <p>Paste this into PowerShell. Your saved history and settings are kept.</p>
+      <div class="card">
+        <pre class="cmd" id="uninstall-command" tabindex="0"
+          aria-label="Uninstall command"><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1))) -Uninstall</code></pre>
+        <div class="copy-row">
+          <button type="button" data-copy="uninstall-command"
+            hidden>Copy the uninstall command</button>
+          <span class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <h2 id="privacy">Privacy</h2>
+      <ul class="ticks">
+        <li><strong>Your dictation never leaves your PC.</strong> The tool can't connect to the internet.
+    The settings page is served only to your own PC and needs a private link that changes every time.</li>
+        <li>It opens Wispr Flow's database read-only and never reads your audio recordings or screenshots.</li>
+        <li>Your saved history holds everything you've dictated, so keep the folder somewhere private.</li>
+      </ul>
+      <p
+        class="note">Unofficial: not made by or affiliated with Wispr. It reads Wispr Flow's own files,
+  which aren't documented and could change in a Wispr Flow update.</p>
+
+      <h2 id="source">Free and open source</h2>
+      <p>MIT licensed and written in TypeScript with <a href="https://deno.com">Deno</a>. Bug reports and
+  improvements are welcome on <a href="https://github.com/pinnet/wispr-flow-export">GitHub</a>.</p>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <p>wispr-flow-export · <a href="https://github.com/pinnet/wispr-flow-export/blob/main/LICENSE">MIT licence</a></p>
+      </div>
+    </footer>
+
+    <script>
+    // Copy buttons only appear when the browser can copy; without JavaScript the commands can still be selected.
+    if (navigator.clipboard) {
+      for (const button of document.querySelectorAll("button[data-copy]")) {
+        button.hidden = false;
+        const status = button.parentElement.querySelector(".copy-status");
+        button.addEventListener("click", async () => {
+          const text = document.getElementById(button.dataset.copy).textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = "Copied. Paste it into PowerShell.";
+          } catch {
+            status.textContent = "Couldn't copy. Select the command and copy it instead.";
+          }
+          setTimeout(() => {
+            status.textContent = "";
+          }, 6000);
+        });
+      }
+    }
+    </script>
+  </body>
+</html>
