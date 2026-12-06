@@ -1,0 +1,11 @@
+# Build output
+dist/
+
+# Exported history is personal: never commit it
+wispr-history/
+*.jsonl
+
+# Scratch
+.tmp/
+*.sqlite
+*.sqlite-*
