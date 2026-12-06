@@ -184,6 +184,23 @@
       background: var(--accent);
       color: var(--accent-text);
     }
+    a.download {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 1.1rem;
+      min-height: 2.75rem;
+      padding: 0.7rem 1.4rem;
+      border-radius: 0.375rem;
+      background: var(--accent);
+      color: var(--accent-text);
+      text-decoration: none;
+    }
+    a.download:hover {
+      text-decoration: underline;
+    }
+    ol.steps li {
+      margin: 0.5rem 0;
+    }
     .copy-status {
       font-weight: 600;
       color: var(--ok);
@@ -263,8 +280,23 @@
   that copy, so nothing you've said is lost.</p>
 
       <h2 id="install">Install</h2>
+      <div class="card">
+        <p><a class="download" href="install-wispr-flow-export.cmd"
+            download="install-wispr-flow-export.cmd">Download the installer</a></p>
+        <p>A small file (under 1 KB), named <code>install-wispr-flow-export.cmd</code>.</p>
+        <ol class="steps">
+          <li>Open the downloaded file. It's in your <strong>Downloads</strong> folder if your browser
+            doesn't show it.</li>
+          <li>Windows may warn you, because the file came from the internet. Choose <strong>Run</strong>,
+            or <strong>More info</strong> then <strong>Run anyway</strong>.</li>
+          <li>A window opens and asks you a couple of questions. Press <kbd>Enter</kbd> to accept
+            each answer.</li>
+        </ol>
+      </div>
+
+      <h3 id="install-powershell">Or install from PowerShell</h3>
       <p>Open <strong>PowerShell</strong> (press the Windows key, type <kbd>PowerShell</kbd>, press
-  <kbd>Enter</kbd>), then paste this line and press <kbd>Enter</kbd>:</p>
+        <kbd>Enter</kbd>), then paste this line and press <kbd>Enter</kbd>:</p>
       <div class="card">
         <pre class="cmd" id="install-command" tabindex="0"
           aria-label="Install command"><code>irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1 | iex</code></pre>
@@ -274,16 +306,22 @@
           <span class="copy-status" role="status" aria-live="polite"></span>
         </div>
       </div>
-      <p>The installer:</p>
+
+      <h3 id="what-it-does">What the installer does</h3>
       <ul class="ticks">
         <li>installs for you only, with no administrator rights needed</li>
         <li>checks the download against its published SHA-256 checksum before installing it</li>
         <li>asks whether to save your history automatically every evening</li>
         <li>offers to open the settings page when it's done</li>
       </ul>
-      <p>Run the same line again any time to update.
-  <a href="https://github.com/pinnet/wispr-flow-export/blob/main/install.ps1">Read the installer's code</a>
-  before you run it, if you like.</p>
+      <p>Run it again any time to update.
+        <a href="https://github.com/pinnet/wispr-flow-export/blob/main/install.ps1">Read the installer's code</a>
+        before you run it, if you like.</p>
+
+      <h3 id="share">Sharing it</h3>
+      <p>To tell someone about it, send them the link to this page:
+        <a href="https://pinnet.github.io/wispr-flow-export/">pinnet.github.io/wispr-flow-export</a>.
+        Email programs can change commands when you paste them, but a link always works.</p>
 
       <h3>You'll need</h3>
       <ul class="ticks">

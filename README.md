@@ -14,7 +14,11 @@ that copy every time it runs.
 
 ## Install
 
-In PowerShell:
+The easiest way: open the [project page](https://pinnet.github.io/wispr-flow-export/#install),
+choose **Download the installer**, and open the downloaded `install-wispr-flow-export.cmd`. To share
+the tool, send people that page link. Email programs often mangle pasted commands.
+
+Or in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/pinnet/wispr-flow-export/main/install.ps1 | iex
